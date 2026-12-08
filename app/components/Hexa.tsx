@@ -100,6 +100,17 @@ const hexaColor: Record<HexacoreType, string> = {
     common: "text-slate-400",
 };
 
+const percentFormatter = new Intl.NumberFormat("en-US", {
+    style: "percent",
+    maximumFractionDigits: 2,
+});
+
+function formatProgress(remaining: number, target: number) {
+    return percentFormatter.format(
+        target === 0 ? 1 : (target - remaining) / target
+    );
+}
+
 function calculateHexaCost(
     type: HexacoreType,
     currentLevel: number,
@@ -137,7 +148,7 @@ function normalizeHexaLevels(value: unknown, defaults: HexaLevels): HexaLevels {
 
                     return typeof savedLevel === "number" &&
                         Number.isFinite(savedLevel)
-                        ? savedLevel
+                        ? normalizeInputLevel(savedLevel)
                         : fallback;
                 }),
             ];
@@ -198,24 +209,30 @@ function Hexa() {
         localStorage.setItem("hexacostTarget", JSON.stringify(hexacostTarget));
     }, [hexacore, hexacostTarget]);
 
-    const totalCost = React.useMemo(() => {
-        const cost = { erda: 0, fragment: 0 };
+    const { remainingCost, targetCost } = React.useMemo(() => {
+        const remainingCost = { erda: 0, fragment: 0 };
+        const targetCost = { erda: 0, fragment: 0 };
         hexacoreTypes.forEach((type) => {
-            const levels = hexacore[type];
+            hexacore[type].forEach((level, i) => {
+                const target = hexacostTarget[type][i];
+                const remaining = calculateHexaCost(type, level, target);
+                const total = calculateHexaCost(type, 0, target);
 
-            levels.forEach((level, i) => {
-                const hexaCost = calculateHexaCost(
-                    type,
-                    level,
-                    hexacostTarget[type][i]
-                );
-                cost.erda += hexaCost.erda;
-                cost.fragment += hexaCost.fragment;
+                remainingCost.erda += remaining.erda;
+                remainingCost.fragment += remaining.fragment;
+                targetCost.erda += total.erda;
+                targetCost.fragment += total.fragment;
             });
         });
 
-        return cost;
+        return { remainingCost, targetCost };
     }, [hexacore, hexacostTarget]);
+
+    const erdaProgress = formatProgress(remainingCost.erda, targetCost.erda);
+    const fragmentProgress = formatProgress(
+        remainingCost.fragment,
+        targetCost.fragment
+    );
 
     return (
         <InfoBlock title="hexa matrix" src="/image/hexa.png">
@@ -336,13 +353,29 @@ function Hexa() {
                         );
                     })}
                 </div>
-                <div className="self-start">
+                <div className="self-start text-white">
                     <InfoBlock title="total cost" className="text-yellow-400">
                         <IconLine src="/image/erda.png">
-                            {totalCost.erda}
+                            <div className="leading-5">
+                                {remainingCost.erda}
+                                <span
+                                    className="block text-sm leading-4 text-slate-300"
+                                    title="Sol Erda progress toward target"
+                                >
+                                    {erdaProgress}
+                                </span>
+                            </div>
                         </IconLine>
                         <IconLine src="/image/frag.webp">
-                            {totalCost.fragment}
+                            <div className="leading-5">
+                                {remainingCost.fragment}
+                                <span
+                                    className="block text-sm leading-4 text-slate-300"
+                                    title="Sol Erda Fragment progress toward target"
+                                >
+                                    {fragmentProgress}
+                                </span>
+                            </div>
                         </IconLine>
                     </InfoBlock>
                 </div>
