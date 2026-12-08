@@ -100,15 +100,19 @@ const hexaColor: Record<HexacoreType, string> = {
     common: "text-slate-400",
 };
 
+const amountFormatter = new Intl.NumberFormat("en-US");
 const percentFormatter = new Intl.NumberFormat("en-US", {
     style: "percent",
     maximumFractionDigits: 2,
 });
 
-function formatProgress(remaining: number, target: number) {
-    return percentFormatter.format(
-        target === 0 ? 1 : (target - remaining) / target
-    );
+function formatCostProgress(remaining: number, target: number) {
+    const used = target - remaining;
+    const usedAmount = amountFormatter.format(used);
+    const targetAmount = amountFormatter.format(target);
+    const progress = percentFormatter.format(target === 0 ? 1 : used / target);
+
+    return `${usedAmount} / ${targetAmount} (${progress})`;
 }
 
 function calculateHexaCost(
@@ -228,15 +232,9 @@ function Hexa() {
         return { remainingCost, targetCost };
     }, [hexacore, hexacostTarget]);
 
-    const erdaProgress = formatProgress(remainingCost.erda, targetCost.erda);
-    const fragmentProgress = formatProgress(
-        remainingCost.fragment,
-        targetCost.fragment
-    );
-
     return (
         <InfoBlock title="hexa matrix" src="/image/hexa.png">
-            <div className="flex items-center">
+            <div className="flex flex-wrap items-center">
                 <div className="relative min-w-[35rem] min-h-[35rem]">
                     <Image
                         src="/image/hexamatrix.webp"
@@ -353,29 +351,19 @@ function Hexa() {
                         );
                     })}
                 </div>
-                <div className="self-start text-white">
+                <div className="self-start whitespace-nowrap text-white">
                     <InfoBlock title="total cost" className="text-yellow-400">
                         <IconLine src="/image/erda.png">
-                            <div className="leading-5">
-                                {remainingCost.erda}
-                                <span
-                                    className="block text-sm leading-4 text-slate-300"
-                                    title="Sol Erda progress toward target"
-                                >
-                                    {erdaProgress}
-                                </span>
-                            </div>
+                            {formatCostProgress(
+                                remainingCost.erda,
+                                targetCost.erda
+                            )}
                         </IconLine>
                         <IconLine src="/image/frag.webp">
-                            <div className="leading-5">
-                                {remainingCost.fragment}
-                                <span
-                                    className="block text-sm leading-4 text-slate-300"
-                                    title="Sol Erda Fragment progress toward target"
-                                >
-                                    {fragmentProgress}
-                                </span>
-                            </div>
+                            {formatCostProgress(
+                                remainingCost.fragment,
+                                targetCost.fragment
+                            )}
                         </IconLine>
                     </InfoBlock>
                 </div>
