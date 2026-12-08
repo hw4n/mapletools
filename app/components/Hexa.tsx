@@ -4,17 +4,19 @@ import InfoBlock from "./InfoBlock";
 import IconLine from "./IconLine";
 
 type HexacoreType = "skill" | "mastery" | "boost" | "common";
+type HexacoreCostType = HexacoreType | "thirdSkill";
 type HexaLevels = Record<HexacoreType, number[]>;
 
 const hexacoreTypes: HexacoreType[] = ["skill", "mastery", "boost", "common"];
 
 const hexacorePositions: Record<
     HexacoreType,
-    { top: number; left: number }[]
+    { top: number; left: number; costType?: HexacoreCostType }[]
 > = {
     skill: [
         { top: 33.3, left: 35.5 },
         { top: 33.3, left: 21.5 },
+        { top: 21.5, left: 28.4, costType: "thirdSkill" },
     ],
     mastery: [
         { top: 33.3, left: 54.6 },
@@ -47,7 +49,10 @@ function createHexaLevels(defaultLevel: number): HexaLevels {
 const defaultHexacore = createHexaLevels(0);
 const defaultHexacostTarget = createHexaLevels(30);
 
-const hexaCost: Record<HexacoreType, { erda: number[]; fragment: number[] }> = {
+const hexaCost: Record<
+    HexacoreCostType,
+    { erda: number[]; fragment: number[] }
+> = {
     skill: {
         erda: [
             5, 1, 1, 1, 2, 2, 2, 3, 3, 10, 3, 3, 4, 4, 4, 4, 4, 4, 5, 15, 5, 5,
@@ -57,6 +62,17 @@ const hexaCost: Record<HexacoreType, { erda: number[]; fragment: number[] }> = {
             100, 30, 35, 40, 45, 50, 55, 60, 65, 200, 80, 90, 100, 110, 120,
             130, 140, 150, 160, 350, 170, 180, 190, 200, 210, 220, 230, 240,
             250, 500,
+        ],
+    },
+    // Nexon's revised 3rd skill costs: https://maplestory.nexon.com/testworld/news/update/189
+    thirdSkill: {
+        erda: [
+            7, 1, 1, 1, 1, 2, 2, 2, 2, 8, 2, 2, 3, 3, 3, 3, 3, 3, 3, 12, 4, 4,
+            4, 4, 4, 4, 5, 5, 5, 14,
+        ],
+        fragment: [
+            140, 21, 26, 30, 34, 38, 43, 47, 51, 142, 62, 69, 77, 83, 91, 98,
+            105, 112, 120, 252, 128, 136, 145, 152, 161, 168, 177, 184, 193, 357,
         ],
     },
     mastery: {
@@ -117,13 +133,15 @@ function formatCostProgress(remaining: number, target: number) {
 
 function calculateHexaCost(
     type: HexacoreType,
+    index: number,
     currentLevel: number,
-    targetLevel: number = 30
+    targetLevel: number
 ) {
+    const costs = hexaCost[hexacorePositions[type][index].costType ?? type];
     const cost = { erda: 0, fragment: 0 };
     for (let i = currentLevel; i < targetLevel; i++) {
-        cost.erda += hexaCost[type].erda[i];
-        cost.fragment += hexaCost[type].fragment[i];
+        cost.erda += costs.erda[i];
+        cost.fragment += costs.fragment[i];
     }
 
     return cost;
@@ -219,8 +237,8 @@ function Hexa() {
         hexacoreTypes.forEach((type) => {
             hexacore[type].forEach((level, i) => {
                 const target = hexacostTarget[type][i];
-                const remaining = calculateHexaCost(type, level, target);
-                const total = calculateHexaCost(type, 0, target);
+                const remaining = calculateHexaCost(type, i, level, target);
+                const total = calculateHexaCost(type, i, 0, target);
 
                 remainingCost.erda += remaining.erda;
                 remainingCost.fragment += remaining.fragment;
@@ -256,6 +274,7 @@ function Hexa() {
                                 }}
                                 key={`${type}${i}`}
                                 id={`${type}${i}`}
+                                aria-label={`Current ${type} core ${i + 1} level`}
                                 value={hexacore[type][i]}
                                 onChange={(e) => {
                                     const value = normalizeInputLevel(
@@ -292,6 +311,7 @@ function Hexa() {
                                                 Level
                                                 <input
                                                     type="number"
+                                                    aria-label={`Target ${type} core ${i + 1} level`}
                                                     className="w-12 text-white text-center bg-transparent"
                                                     value={
                                                         hexacostTarget[type][i]
@@ -325,6 +345,7 @@ function Hexa() {
                                                     {
                                                         calculateHexaCost(
                                                             type,
+                                                            i,
                                                             level,
                                                             hexacostTarget[
                                                                 type
@@ -336,6 +357,7 @@ function Hexa() {
                                                     {
                                                         calculateHexaCost(
                                                             type,
+                                                            i,
                                                             level,
                                                             hexacostTarget[
                                                                 type
