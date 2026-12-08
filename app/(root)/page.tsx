@@ -4,7 +4,6 @@ import Wap from "../components/Wap";
 import Symbol from "../components/Symbol";
 import Timezone from "../components/Timezone";
 import Hexa from "../components/Hexa";
-import Luckiness from "../components/Luckiness";
 import EquipmentSetup from "../components/EquipmentSetup";
 
 export default function Home() {
@@ -53,7 +52,6 @@ export default function Home() {
             <Wap />
             <Timezone />
             <Hexa />
-            <Luckiness />
         </div>
     );
 }
