@@ -17,6 +17,7 @@ const hexacorePositions: Record<
         { top: 33.3, left: 35.5 },
         { top: 33.3, left: 21.5 },
         { top: 21.5, left: 28.4, costType: "thirdSkill" },
+        { top: 21.5, left: 14.5 },
     ],
     mastery: [
         { top: 33.3, left: 54.6 },
